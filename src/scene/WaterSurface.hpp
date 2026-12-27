@@ -52,22 +52,10 @@ public:
     /** @returns the number of directional waves in the body of water. */
     [[nodiscard]] int getNbOfDirWaves() const;
 
-    /**
-     * @param absoluteTime
-     * @param initialPosition of the objects (without any water displacement)
-     * @returns the resulting position displacement of the waves.
-     */
-    [[nodiscard]] glm::vec3 computeResultingPosition(float absoluteTime, glm::vec3 initialPosition) const;
-
-    /**
-     * @param absoluteTime
-     * @param initialPosition of the objects (without any water displacement)
-     * @returns the resulting orientation change from the waves.
-     */
-    [[nodiscard]] glm::vec3 computeResultingNormal(float absoluteTime, glm::vec3 initialPosition) const;
-
     /** Draws the water surface. */
     void draw(const Shader & shader) const override;
+
+    void setUniforms(const Shader &shader) const override;
 };
 
 

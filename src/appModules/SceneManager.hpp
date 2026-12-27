@@ -43,12 +43,6 @@ private:
     glm::vec3 worldCursorPos{}; /**< The corresponding world position of the cursor. */
 
     /**
-     * Displaces the scene's entities according to the waves and the time.
-     * @param time absolute time
-     */
-    void displaceObjects(float time);
-
-    /**
      * @param direction
      * @returns a quaternion oriented towards the direction.
      */

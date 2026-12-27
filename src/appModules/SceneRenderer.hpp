@@ -39,6 +39,8 @@ class SceneRenderer {
          */
         void drawWorldCursor(glm::vec3 worldCursorPos) const;
 
+        void computePositions(float current_frame);
+
     private:
         uint matricesUBO = 0; /**< The view and projection matrices uniform block's ID. */
 

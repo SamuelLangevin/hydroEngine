@@ -16,6 +16,12 @@ void SceneManager::init() {
     cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
     cube.scale = glm::vec3(3.0f);
     SR::addEntity(std::make_shared<Cube>(cube));
+
+    Cube cube2;
+    cube2.material.texture_diffuse0 = ResourceRepository::getTexture("red");
+    cube2.scale = glm::vec3(3.0f);
+    cube2.position = glm::vec3(9.0f, 0, 0);
+    SR::addEntity(std::make_shared<Cube>(cube2));
 }
 
 void SceneManager::free() {
@@ -28,8 +34,6 @@ void SceneManager::update(float time, glm::vec2 windowSize, const Camera & camer
 
     worldCursorPos = Utility::getClickPositionOnPlane(0.5f * glm::vec2(windowSize), camera,
                 water->getPosition(), glm::vec3(0.0f, 1.0f, 0.0f), windowSize);
-
-    displaceObjects(time);
 }
 
 
@@ -44,21 +48,6 @@ void SceneManager::produceWave(const Camera & camera, float currentTime, glm::iv
     }
 }
 
-void SceneManager::displaceObjects(float time) {
-    using SR = SceneRepository;
-    std::shared_ptr<WaterSurface> water = SR::getWaterSurface();
-
-
-    for (int i = 0; i < SR::getNbOfEntities(); ++i) {
-        std::shared_ptr<Entity> entity = SR::getEntity(i);
-        glm::vec3 newPosition = water->computeResultingPosition(time, entity->position);
-        glm::vec3 newNormal = water->computeResultingNormal(time, entity->position);
-
-        entity->orientation = glm::mix(entity->orientation, getLookAtQuat(newNormal), 1.0f);
-        entity->waterDis = newPosition;
-    }
-}
-
 glm::quat SceneManager::getLookAtQuat(glm::vec3 direction) {
     glm::vec3 down = glm::vec3(0.0f, -1.0f, 0.0f);
     float dot = glm::dot(glm::normalize(direction), down);
@@ -66,7 +55,6 @@ glm::quat SceneManager::getLookAtQuat(glm::vec3 direction) {
         return {-std::acos(dot), normalize(glm::cross(direction, down))};
     }
     return {0.0f, glm::vec3(-1.0f, 0.0f, 0.0f)};
-
 }
 
 

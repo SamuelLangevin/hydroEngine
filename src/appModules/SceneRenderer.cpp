@@ -27,6 +27,8 @@ void SceneRenderer::init() {
     setUniformBlocks();
     loadTextures();
     initializeScene();
+
+    //todo setup positions and displacements buffers
 }
 
 void SceneRenderer::loadTextures() {
@@ -53,6 +55,7 @@ void SceneRenderer::loadShaders() {
     RM::addShader("monoColorShader", Shader::createShader("object.vert", "monoColor.frag"));
     RM::addShader("skyboxShader", Shader::createShader("cubemap.vert", "cubemap.frag"));
     RM::addShader("object", Shader::createShader("object.vert", "pbr.frag"));
+    RM::addShader("displacement", Shader::createComputeShader("displacement.comp"));
 }
 
 void SceneRenderer::setUniformBlocks() {
@@ -186,5 +189,17 @@ void SceneRenderer::drawWorldCursor(const glm::vec3 worldCursorPos) const {
     Sphere worldCursor;
     worldCursor.position = worldCursorPos + glm::vec3(0.0, 0.0, 0.0);
     worldCursor.draw(monoColorShader);
+}
+
+void SceneRenderer::computePositions(float currentFrame) {
+    Shader positionsComputer = ResourceRepository::getShader("displacement");
+    positionsComputer.use();
+
+    std::shared_ptr<WaterSurface> water = SceneRepository::getWaterSurface();
+    water->setUniforms(positionsComputer);
+    positionsComputer.setFloat("time", currentFrame);
+
+
+
 }
 
