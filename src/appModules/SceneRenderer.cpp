@@ -13,6 +13,8 @@
 #include "../../includes/stb_image.h"
 #include "../repositories/SceneRepository.hpp"
 
+#define CUBE_WIDTH 100
+
 
 void SceneRenderer::free() {
     glDeleteBuffers(1, &matricesUBO);
@@ -24,11 +26,36 @@ void SceneRenderer::free() {
 
 void SceneRenderer::init() {
     loadShaders();
-    setUniformBlocks();
+    initUniformBlocks();
+    initSSBOBlocks();
     loadTextures();
     initializeScene();
 
     //todo setup positions and displacements buffers
+}
+
+void SceneRenderer::initSSBOBlocks() {
+    std::vector<glm::vec3> positions(CUBE_WIDTH);
+    calcPositions(positions);
+
+    glGenBuffers(1, &positionsSSBO);
+    GLuint posBufferSize = static_cast<int>(positions.size()) * sizeof(glm::vec3);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, positionsSSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, posBufferSize, positions.data(), GL_STATIC_DRAW);
+
+    glGenBuffers(1, &displacementMatrixSSBO);
+    GLuint disBufferSize = static_cast<int>(positions.size()) * sizeof(glm::mat4);
+    glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, displacementMatrixSSBO);
+    glBufferData(GL_SHADER_STORAGE_BUFFER, disBufferSize, nullptr, GL_DYNAMIC_DRAW);
+}
+
+void SceneRenderer::calcPositions(std::vector<glm::vec3> positions) {
+    const float offset = 10.0f;
+    for (unsigned int i = 0; i < CUBE_WIDTH; i++) {
+        for (unsigned int j = 0; j < CUBE_WIDTH; j++) {
+            positions.push_back(glm::vec3(i * offset, j * offset, 0));
+        }
+    }
 }
 
 void SceneRenderer::loadTextures() {
@@ -58,7 +85,7 @@ void SceneRenderer::loadShaders() {
     RM::addShader("displacement", Shader::createComputeShader("displacement.comp"));
 }
 
-void SceneRenderer::setUniformBlocks() {
+void SceneRenderer::initUniformBlocks() {
     glGenBuffers(1, &matricesUBO);
     glBindBuffer(GL_UNIFORM_BUFFER, matricesUBO);
     glBufferData(GL_UNIFORM_BUFFER, 2*sizeof(glm::mat4), nullptr, GL_STATIC_DRAW);
@@ -199,7 +226,8 @@ void SceneRenderer::computePositions(float currentFrame) {
     water->setUniforms(positionsComputer);
     positionsComputer.setFloat("time", currentFrame);
 
+    glDispatchCompute(CUBE_WIDTH, CUBE_WIDTH, 1);
 
-
+    glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }
 

@@ -14,64 +14,9 @@ layout (std140) uniform Matrices{
 uniform mat4 model;
 uniform float time;
 
-#define MAX_NUMBER_POINT_WAVES 50
-uniform PointWave pointWaves[MAX_NUMBER_POINT_WAVES];
-uniform int nbOfPointWaves;
-
-#define MAX_NUMBER_DIRECTIONAL_WAVES 50
-uniform DirectionalWave directionalWaves[MAX_NUMBER_POINT_WAVES];
-uniform int nbOfDirectionalWaves;
-
 out vec3 FragPos;
 out vec2 TexCoords;
 out mat3 TBN;
-
-//The position is assumed to be in world space
-vec3 computeWavesDisplacement(vec4 position){
-    vec3 newPosition = position.xyz;
-
-    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
-        newPosition += computeDirectionalWave(directionalWaves[i], time, position.xyz);
-    }
-
-    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
-        newPosition += computePointWave(pointWaves[i], time, position.xyz);
-    }
-
-    return newPosition;
-}
-
-//The position is assumed to be in world space
-vec3 computeWavesBinormal(vec4 position){
-    vec3 binormal = vec3(1.0, 0.0, 0.0);
-
-    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
-        binormal += computeDirectionalWaveBinormal(directionalWaves[i], time, position.xyz);
-    }
-
-    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
-        binormal += computePointWaveBinormal(pointWaves[i], time, position.xyz);
-
-    }
-
-    return normalize(binormal);
-}
-
-//The position is assumed to be in world space
-vec3 computeWavesTangent(vec4 position){
-    vec3 tangent = vec3(0.0, 0.0, 1.0);
-
-    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
-        tangent += computeDirectionalWaveTangent(directionalWaves[i], time, position.xyz);
-    }
-
-    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
-        tangent += computePointWaveTangent(pointWaves[i], time, position.xyz);
-
-    }
-
-    return normalize(tangent);
-}
 
 void main() {
     float u = gl_TessCoord.x;
@@ -101,13 +46,12 @@ void main() {
     vec4 xzPos = (p1 - p0) * v + p0;
     vec4 basePos = model * xzPos;
 
-    vec3 T = computeWavesTangent(basePos);
-    vec3 B = computeWavesBinormal(basePos);
+    vec3 T = computeWavesTangent(basePos.xyz, time);
+    vec3 B = computeWavesBinormal(basePos.xyz, time);
     vec3 N = cross(T, B);
     TBN = mat3(T, B, N);
 
-    vec4 displacedPos = vec4(computeWavesDisplacement(basePos), 1.0);
+    vec4 displacedPos = vec4(computeWavesDisplacement(basePos.xyz, time), 1.0);
     gl_Position = projection * view * displacedPos;
     FragPos = vec3(displacedPos);
-
 }

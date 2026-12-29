@@ -18,6 +18,14 @@ struct PointWave {
     float dropTime;
 };
 
+#define MAX_NUMBER_POINT_WAVES 50
+uniform PointWave pointWaves[MAX_NUMBER_POINT_WAVES];
+uniform int nbOfPointWaves;
+
+#define MAX_NUMBER_DIRECTIONAL_WAVES 50
+uniform DirectionalWave directionalWaves[MAX_NUMBER_POINT_WAVES];
+uniform int nbOfDirectionalWaves;
+
 //todo replace magic 5, there could be better measures of speed and attenuation based on studies...
 float computePointWaveAttenuation(float advance, vec2 originToVert, float waveAmplitude) {
     float reachedPos = ceil(clamp(PI * advance - length(originToVert), 0.0, 1.0));
@@ -129,4 +137,55 @@ vec3 computeDirectionalWaveTangent(DirectionalWave dWave, float absoluteTime, ve
     tangent.y = -dWave.amplitude*dWave.direction.y/dWave.waveLength * sin(phase);
     tangent.z = -dWave.amplitude*dWave.direction.y/dWave.waveLength * cos(phase);
     return tangent;
+}
+
+/**
+ * Calculates the resulting position using all the waves.
+ * The position is assumed to be in world space.
+ */
+vec3 computeWavesDisplacement(vec3 position, float time){
+    vec3 newPosition = position.xyz;
+
+    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
+        newPosition += computeDirectionalWave(directionalWaves[i], time, position);
+    }
+    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
+        newPosition += computePointWave(pointWaves[i], time, position);
+    }
+
+    return newPosition;
+}
+
+/**
+ * Calculates the resulting binormal using all the waves.
+ * The position is assumed to be in world space.
+ */
+vec3 computeWavesBinormal(vec3 position, float time){
+    vec3 binormal = vec3(1.0, 0.0, 0.0);
+
+    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
+        binormal += computeDirectionalWaveBinormal(directionalWaves[i], time, position);
+    }
+    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
+        binormal += computePointWaveBinormal(pointWaves[i], time, position);
+    }
+
+    return normalize(binormal);
+}
+
+/**
+ * Calculates the resulting tangent using all the waves.
+ * The position is assumed to be in world space.
+ */
+vec3 computeWavesTangent(vec3 position, float time){
+    vec3 tangent = vec3(0.0, 0.0, 1.0);
+
+    for (int i = 0; i < min(nbOfDirectionalWaves, MAX_NUMBER_DIRECTIONAL_WAVES); i++) {
+        tangent += computeDirectionalWaveTangent(directionalWaves[i], time, position);
+    }
+    for (int i = 0; i < min(nbOfPointWaves, MAX_NUMBER_POINT_WAVES); i++) {
+        tangent += computePointWaveTangent(pointWaves[i], time, position);
+    }
+
+    return normalize(tangent);
 }

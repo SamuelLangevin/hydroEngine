@@ -43,12 +43,15 @@ class SceneRenderer {
 
     private:
         uint matricesUBO = 0; /**< The view and projection matrices uniform block's ID. */
+        uint positionsSSBO = 0;
+        uint displacementMatrixSSBO = 0;
+        uint displacementMatrixVAO = 0;
 
         /** Loads the shaders to the ResourceRepository. */
         static void loadShaders();
 
         /** Generates and sets the uniform blocks used by the shaders. */
-        void setUniformBlocks();
+        void initUniformBlocks();
 
         /** Creates the scene's objects and sets their uniforms to the shaders they are rendered with. */
         void initializeScene();
@@ -71,6 +74,10 @@ class SceneRenderer {
          * todo make it possible to save each mipmap level as one image (in a cross layout)
          */
         static void createPrefilteredMipMaps(const glm::mat4 & captureProjection, const glm::mat4 * captureView);
+
+        void calcPositions(std::vector<glm::vec3> positions);
+
+        void initSSBOBlocks();
 };
 
 #endif
