@@ -13,7 +13,7 @@ layout(std430, binding=1) buffer displacement{
 uniform float time;
 
 void main() {
-    uint index = gl_GlobalInvocationID.x;
+    uint index = gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.y;
     vec3 position = worldPos[index].xyz;
 
     vec3 displacement= computeWavesDisplacement(position, time);

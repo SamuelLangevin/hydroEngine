@@ -13,7 +13,7 @@
 #include "../../includes/stb_image.h"
 #include "../repositories/SceneRepository.hpp"
 
-#define CUBE_WIDTH 5
+#define CUBE_WIDTH 10
 
 
 void SceneRenderer::free() {
@@ -232,7 +232,7 @@ void SceneRenderer::computePositions(float currentFrame) {
     water->setUniforms(positionsComputer);
     positionsComputer.setFloat("time", currentFrame);
 
-    glDispatchCompute(CUBE_WIDTH * CUBE_WIDTH, 1, 1);
+    glDispatchCompute(CUBE_WIDTH, CUBE_WIDTH, 1);
 
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }
