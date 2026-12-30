@@ -146,7 +146,7 @@ void Application::processFrame(){
     sceneManager.update(currentFrame, windowSize, camera);
 
     sceneRenderer.computePositions(currentFrame);
-    sceneRenderer.draw(camera, windowSize);
+    sceneRenderer.draw(currentFrame, camera, windowSize);
     if (appState == ACTIVE) sceneRenderer.drawWorldCursor(sceneManager.getCursorWorldPos());
 
     GuiManager::draw();

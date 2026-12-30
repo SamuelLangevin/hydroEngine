@@ -13,11 +13,13 @@
 #include "../../includes/stb_image.h"
 #include "../repositories/SceneRepository.hpp"
 
-#define CUBE_WIDTH 100
+#define CUBE_WIDTH 5
 
 
 void SceneRenderer::free() {
     glDeleteBuffers(1, &matricesUBO);
+    glDeleteBuffers(1, &positionsSSBO);
+    glDeleteBuffers(1, &displacementMatrixSSBO);
     Sphere::free();
     ResourceRepository::clear();
     Rectangle::free();
@@ -30,30 +32,28 @@ void SceneRenderer::init() {
     initSSBOBlocks();
     loadTextures();
     initializeScene();
-
-    //todo setup positions and displacements buffers
 }
 
 void SceneRenderer::initSSBOBlocks() {
-    std::vector<glm::vec3> positions(CUBE_WIDTH);
-    calcPositions(positions);
+    std::vector<glm::vec4> positions{};
+    initPositions(positions);
 
     glGenBuffers(1, &positionsSSBO);
-    GLuint posBufferSize = static_cast<int>(positions.size()) * sizeof(glm::vec3);
+    const GLuint posBufferSize = positions.size() * sizeof(glm::vec4);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, positionsSSBO);
     glBufferData(GL_SHADER_STORAGE_BUFFER, posBufferSize, positions.data(), GL_STATIC_DRAW);
 
     glGenBuffers(1, &displacementMatrixSSBO);
-    GLuint disBufferSize = static_cast<int>(positions.size()) * sizeof(glm::mat4);
+    const GLuint disBufferSize = positions.size() * sizeof(glm::mat4);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, displacementMatrixSSBO);
     glBufferData(GL_SHADER_STORAGE_BUFFER, disBufferSize, nullptr, GL_DYNAMIC_DRAW);
 }
 
-void SceneRenderer::calcPositions(std::vector<glm::vec3> positions) {
-    const float offset = 10.0f;
+void SceneRenderer::initPositions(std::vector<glm::vec4> & positions) {
+    const int offset = 10;
     for (unsigned int i = 0; i < CUBE_WIDTH; i++) {
         for (unsigned int j = 0; j < CUBE_WIDTH; j++) {
-            positions.push_back(glm::vec3(i * offset, j * offset, 0));
+            positions.emplace_back(i * offset, 0, j * offset, 0);
         }
     }
 }
@@ -172,7 +172,7 @@ void SceneRenderer::createPrefilteredMipMaps(const glm::mat4 & captureProjection
     glDeleteProgram(prefilterConvolutionShader.getID());
 }
 
-void SceneRenderer::draw(const Camera & camera, const glm::ivec2 windowSize) const {
+void SceneRenderer::draw(const float currentFrame, const Camera & camera, const glm::ivec2 windowSize) const {
     using RM = ResourceRepository;
     using SR = SceneRepository;
 
@@ -194,7 +194,7 @@ void SceneRenderer::draw(const Camera & camera, const glm::ivec2 windowSize) con
     Shader objectShader = RM::getShader("object");
 
     waterSurfaceShader.use();
-    waterSurfaceShader.setFloat("time", static_cast<float>(glfwGetTime()));
+    waterSurfaceShader.setFloat("time", currentFrame);
     waterSurfaceShader.setVec3("viewPos", camera.getPosition());
 
     std::shared_ptr<WaterSurface> water = SR::getWaterSurface();
@@ -202,7 +202,13 @@ void SceneRenderer::draw(const Camera & camera, const glm::ivec2 windowSize) con
 
     objectShader.use();
     objectShader.setVec3("viewPos", camera.getPosition());
-    SR::drawEntities(objectShader);
+
+    Cube cube;
+    for (int i = 0; i < CUBE_WIDTH*CUBE_WIDTH; i++) {
+        cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
+        objectShader.setInt("modelIndex", i);
+        cube.draw(objectShader);
+    }
 
     Shader skyboxShader = RM::getShader("skyboxShader");
     Cube::drawSkyBox(skyboxShader, RM::getTexture("lakeSkybox"), "skybox");
@@ -226,7 +232,7 @@ void SceneRenderer::computePositions(float currentFrame) {
     water->setUniforms(positionsComputer);
     positionsComputer.setFloat("time", currentFrame);
 
-    glDispatchCompute(CUBE_WIDTH, CUBE_WIDTH, 1);
+    glDispatchCompute(CUBE_WIDTH * CUBE_WIDTH, 1, 1);
 
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }

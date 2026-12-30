@@ -4,7 +4,7 @@
 layout (local_size_x = 1, local_size_y = 1, local_size_z = 1) in;
 
 layout (std430, binding=0) buffer positions{
-    vec3 worldPos[];
+    vec4 worldPos[];
 };
 layout(std430, binding=1) buffer displacement{
     mat4 displacementMatrix[];
@@ -14,17 +14,18 @@ uniform float time;
 
 void main() {
     uint index = gl_GlobalInvocationID.x;
-    vec3 position = worldPos[index];
+    vec3 position = worldPos[index].xyz;
 
-    vec3 newPosition = computeWavesDisplacement(worldPos[index], time);
-    vec3 B = computeWavesBinormal(worldPos[index], time);
-    vec3 T = computeWavesTangent(worldPos[index], time);
+    vec3 displacement= computeWavesDisplacement(position, time);
+    vec3 B = computeWavesBinormal(position, time);
+    vec3 T = computeWavesTangent(position, time);
     vec3 N = cross(T, B);
     mat3 TBN = mat3(T, B, N);
 
     mat4 translation = mat4(1.0f);
-    translation[3] = vec4(newPosition, 1.0f);
+    translation[3] = vec4(displacement, 1.0f);
     mat4 rotation = mat4(TBN*mat3(1.0f));
+    mat4 scaling = mat4(mat3(3.0f));
 
-    displacementMatrix[index] = translation * rotation;
+    displacementMatrix[index] = translation * rotation * scaling;
 }

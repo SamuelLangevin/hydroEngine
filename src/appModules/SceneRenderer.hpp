@@ -28,10 +28,11 @@ class SceneRenderer {
 
         /**
          * Renders a frame of the scene according to the camera's view and the windowSize
+         * @param currentFrame
          * @param camera
          * @param windowSize AKA viewport
          */
-        void draw(const Camera & camera, glm::ivec2 windowSize) const;
+        void draw(float currentFrame, const Camera & camera, glm::ivec2 windowSize) const;
 
         /**
          * Draws a world cursor (sphere) at the specified position.
@@ -45,7 +46,6 @@ class SceneRenderer {
         uint matricesUBO = 0; /**< The view and projection matrices uniform block's ID. */
         uint positionsSSBO = 0;
         uint displacementMatrixSSBO = 0;
-        uint displacementMatrixVAO = 0;
 
         /** Loads the shaders to the ResourceRepository. */
         static void loadShaders();
@@ -71,11 +71,10 @@ class SceneRenderer {
          * @param captureProjection projection matrix
          * @param captureView view matrix
          *
-         * todo make it possible to save each mipmap level as one image (in a cross layout)
          */
         static void createPrefilteredMipMaps(const glm::mat4 & captureProjection, const glm::mat4 * captureView);
 
-        void calcPositions(std::vector<glm::vec3> positions);
+        void initPositions(std::vector<glm::vec4> & positions);
 
         void initSSBOBlocks();
 };

@@ -4,24 +4,12 @@
 
 #include "../resources/Utility.hpp"
 #include "../repositories/ResourceRepository.hpp"
-#include "../scene/draw/Cube.hpp"
 #include "../repositories/SceneRepository.hpp"
 
 void SceneManager::init() {
     using SR = SceneRepository;
 
     SR::initWaterSurface();
-
-    Cube cube;
-    cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
-    cube.scale = glm::vec3(3.0f);
-    SR::addEntity(std::make_shared<Cube>(cube));
-
-    Cube cube2;
-    cube2.material.texture_diffuse0 = ResourceRepository::getTexture("red");
-    cube2.scale = glm::vec3(3.0f);
-    cube2.position = glm::vec3(9.0f, 0, 0);
-    SR::addEntity(std::make_shared<Cube>(cube2));
 }
 
 void SceneManager::free() {
