@@ -143,9 +143,10 @@ void Application::processFrame(){
 
     glfwPollEvents();
     processInput();
-    sceneManager.update(glfwGetTime(), windowSize, camera);
+    sceneManager.update(currentFrame, windowSize, camera);
 
-    sceneRenderer.draw(camera, windowSize);
+    sceneRenderer.computePositions(currentFrame);
+    sceneRenderer.draw(currentFrame, camera, windowSize);
     if (appState == ACTIVE) sceneRenderer.drawWorldCursor(sceneManager.getCursorWorldPos());
 
     GuiManager::draw();

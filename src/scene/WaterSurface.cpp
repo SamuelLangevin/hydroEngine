@@ -40,7 +40,6 @@ void WaterSurface::addDirectionalWave(const DirectionalWave &directionalWave) {
 }
 
 void WaterSurface::setWindVelocity(glm::vec2 velocity) {
-    constexpr float MAGNITUDE_UNDERSCALING = 100.0f;
     windVelocity = (1.0f/MAGNITUDE_UNDERSCALING) * velocity;
 }
 
@@ -64,36 +63,12 @@ int WaterSurface::getNbOfDirWaves() const {
     return static_cast<int>(directionalWaves.size());
 }
 
-glm::vec3 WaterSurface::computeResultingPosition(float absoluteTime, glm::vec3 initialPosition) const {
-    glm::vec3 newPosition = initialPosition;
-
-    for (auto & pWave : pointWaves) {
-        newPosition += pWave->computeDisplacement(absoluteTime, initialPosition);
-    }
-    for (auto & dWave : directionalWaves) {
-        newPosition += dWave->computeDisplacement(absoluteTime, initialPosition);
-    }
-    return newPosition;
-}
-
-glm::vec3 WaterSurface::computeResultingNormal(float absoluteTime, glm::vec3 initialPosition) const {
-    glm::vec3 binormal = glm::vec3(1.0f, 0.0f, 0.0f);
-    glm::vec3 tangent = glm::vec3(0.0f, 0.0f, 1.0f);
-
-    for (auto & pWave : pointWaves) {
-        auto binormalAndTangent = pWave->computeBinormalAndTangent(absoluteTime, initialPosition);
-        binormal += binormalAndTangent.first;
-        tangent += binormalAndTangent.second;
-    }
-    for (auto & dWave : directionalWaves) {
-        auto binormalAndTangent = dWave->computeBinormalAndTangent(absoluteTime, initialPosition);
-        binormal += binormalAndTangent.first;
-        tangent += binormalAndTangent.second;
-    }
-    return glm::normalize(glm::cross(binormal, tangent));
-}
-
 void WaterSurface::draw(const Shader & shader) const {
+    setUniforms(shader);
+    surface->draw(shader);
+}
+
+void WaterSurface::setUniforms(const Shader & shader) const {
     shader.setInt("nbOfPointWaves", static_cast<int>(pointWaves.size()));
     shader.setVec2("windVelocity", windVelocity);
 
@@ -104,5 +79,4 @@ void WaterSurface::draw(const Shader & shader) const {
     for (int i = 0; i < std::min(static_cast<int>(directionalWaves.size()), 50); ++i) {
         directionalWaves.at(i)->setUniforms(shader, "directionalWaves[" + std::to_string(i) + "]");
     }
-    surface->draw(shader);
 }

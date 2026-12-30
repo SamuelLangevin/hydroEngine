@@ -46,10 +46,7 @@ public:
      */
     void setSpeed(float speed);
 
-
     virtual void setUniforms(const Shader & shader, const std::string &name) const = 0;
-    [[nodiscard]] virtual std::pair<glm::vec3, glm::vec3> computeBinormalAndTangent(float absoluteTime, glm::vec3 position) const = 0;
-    [[nodiscard]] virtual glm::vec3 computeDisplacement(float absoluteTime, glm::vec3 position) const = 0;
 };
 
 
@@ -83,21 +80,6 @@ public:
      * @param name of the wave struct instance
      */
     void setUniforms(const Shader & shader, const std::string &name) const override;
-
-    /**
-     * @param absoluteTime current time in seconds
-     * @param position of the water to sample
-     * @return the binormal and the tangent resulting from the wave
-     */
-    [[nodiscard]] std::pair<glm::vec3, glm::vec3> computeBinormalAndTangent(float absoluteTime, glm::vec3 position) const override;
-
-    /**
-     * @param absoluteTime current time in seconds
-     * @param position of the water to sample
-     * @return the water displacement created by the wave
-     */
-    [[nodiscard]] glm::vec3 computeDisplacement(float absoluteTime, glm::vec3 position) const override;
-
 };
 
 /** \class PointWave
@@ -135,20 +117,6 @@ public:
      * @param name of the wave struct instance
      */
     void setUniforms(const Shader & shader, const std::string &name) const override;
-
-    /**
-     * @param absoluteTime current time in seconds
-     * @param position of the water to sample
-     * @return the binormal and the tangent resulting from the wave
-     */
-    [[nodiscard]] std::pair<glm::vec3, glm::vec3> computeBinormalAndTangent(float absoluteTime, glm::vec3 position) const override;
-
-    /**
-     * @param absoluteTime current time in seconds
-     * @param position of the water to sample
-     * @return the water displacement created by the wave
-     */
-    [[nodiscard]] glm::vec3 computeDisplacement(float absoluteTime, glm::vec3 position) const override;
 };
 
 
