@@ -11,6 +11,7 @@ uniform vec3 viewPos;
 uniform Material material;
 uniform Environment environment;
 uniform sampler2D noiseNormalMap;
+uniform sampler2D depthMap;
 uniform vec2 windVelocity;
 
 out vec4 FragColor;
@@ -54,6 +55,7 @@ vec3 waterColor(vec3 N, vec3 V) {
 }
 
 void main(){
+
     vec2 waterMovt = windVelocity * time;
     vec3 sample1 = normalize(texture(noiseNormalMap, TexCoords + waterMovt).rgb* 2.0 - 1.0);
     vec3 sample2 = normalize(texture(noiseNormalMap, TexCoords + waterMovt + vec2(0.1)).rgb* 2.0 - 1.0);

@@ -11,7 +11,7 @@ uint Application::keysProcessed[1024];
 
 Application::Application() {
     initializeWindow();
-    sceneRenderer.init();
+    sceneRenderer.init(windowSize);
     sceneManager.init();
     GuiManager::init(window);
     setState(MENU);
@@ -145,7 +145,6 @@ void Application::processFrame(){
     processInput();
     sceneManager.update(currentFrame, windowSize, camera);
 
-    sceneRenderer.computePositions(currentFrame);
     sceneRenderer.draw(currentFrame, camera, windowSize);
     if (appState == ACTIVE) sceneRenderer.drawWorldCursor(sceneManager.getCursorWorldPos());
 

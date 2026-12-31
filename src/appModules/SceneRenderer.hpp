@@ -4,6 +4,7 @@
 
 #include "../scene/Camera.hpp"
 #include "../resources/Utility.hpp"
+#include "../resources/Shader.hpp"
 
 /** \class SceneRenderer
  * Renders the scene view and non-UI elements.
@@ -17,7 +18,7 @@ class SceneRenderer {
         /**
          * Loads shaders, textures and framebuffers, creates the scene's objects and sets their corresponding uniforms.
          */
-        void init();
+        void init(glm::ivec2 windowSize);
 
         /**
          * Frees the ResourceRepository's resources, scene objects data and OpenGL resources.
@@ -40,12 +41,11 @@ class SceneRenderer {
          */
         void drawWorldCursor(glm::vec3 worldCursorPos) const;
 
-        void computePositions(float current_frame);
-
     private:
         uint matricesUBO = 0; /**< The view and projection matrices uniform block's ID. */
         uint positionsSSBO = 0;
         uint displacementMatrixSSBO = 0;
+        Utility::FrameBuffer depthFramebuffer;
 
         /** Loads the shaders to the ResourceRepository. */
         static void loadShaders();
@@ -77,6 +77,14 @@ class SceneRenderer {
         void initPositions(std::vector<glm::vec4> & positions);
 
         void initSSBOBlocks();
+
+        void computePositions(float current_frame) const;
+
+        void initializeFramebuffers(glm::ivec2 windowSize);
+
+        void renderDepthMap(glm::ivec2 windowSize) const;
+
+        void drawObjects(const Shader & shader) const;
 };
 
 #endif

@@ -13,7 +13,7 @@
 #include "../../includes/stb_image.h"
 #include "../repositories/SceneRepository.hpp"
 
-#define CUBE_WIDTH 10
+#define CUBE_WIDTH 5
 
 
 void SceneRenderer::free() {
@@ -26,13 +26,34 @@ void SceneRenderer::free() {
     Cube::free();
 }
 
-void SceneRenderer::init() {
+void SceneRenderer::init(glm::ivec2 windowSize) {
     loadShaders();
     initUniformBlocks();
     initSSBOBlocks();
     loadTextures();
+    initializeFramebuffers(windowSize);
     initializeScene();
 }
+
+void SceneRenderer::initializeFramebuffers(glm::ivec2 windowSize) {
+    using RM = ResourceRepository;
+    RM::addTexture("depthMap", Texture::createTexture(windowSize, GL_DEPTH_COMPONENT, GL_DEPTH_COMPONENT, GL_FLOAT));
+    Texture depthMap = RM::getTexture("depthMap");
+    glBindTexture(GL_TEXTURE_2D, depthMap.getID());
+    Texture::setParameters(GL_TEXTURE_2D, GL_REPEAT, GL_NEAREST);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    glGenFramebuffers(1, &depthFramebuffer.ID);
+    glBindFramebuffer(GL_FRAMEBUFFER, depthFramebuffer.ID);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthMap.getID(), 0);
+        glDrawBuffer(GL_NONE);
+        glReadBuffer(GL_NONE);
+
+        if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+            std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!\n";
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+}
+
 
 void SceneRenderer::initSSBOBlocks() {
     std::vector<glm::vec4> positions{};
@@ -83,9 +104,11 @@ void SceneRenderer::loadShaders() {
     RM::addShader("skyboxShader", Shader::createShader("cubemap.vert", "cubemap.frag"));
     RM::addShader("object", Shader::createShader("object.vert", "pbr.frag"));
     RM::addShader("displacement", Shader::createComputeShader("displacement.comp"));
+    RM::addShader("depthShader", Shader::createShader("depth.vert", "depth.frag"));
 }
 
 void SceneRenderer::initUniformBlocks() {
+    using RM = ResourceRepository;
     glGenBuffers(1, &matricesUBO);
     glBindBuffer(GL_UNIFORM_BUFFER, matricesUBO);
     glBufferData(GL_UNIFORM_BUFFER, 2*sizeof(glm::mat4), nullptr, GL_STATIC_DRAW);
@@ -93,10 +116,12 @@ void SceneRenderer::initUniformBlocks() {
 
     glBindBufferRange(GL_UNIFORM_BUFFER, 0, matricesUBO, 0, 2*sizeof(glm::mat4));
 
-    ResourceRepository::getShader("monoColorShader").setUniformBlock("Matrices", 0);
-    ResourceRepository::getShader("waterSurfaceShader").setUniformBlock("Matrices", 0);
-    ResourceRepository::getShader("skyboxShader").setUniformBlock("Matrices", 0);
-    ResourceRepository::getShader("object").setUniformBlock("Matrices", 0);
+    RM::getShader("monoColorShader").setUniformBlock("Matrices", 0);
+    RM::getShader("waterSurfaceShader").setUniformBlock("Matrices", 0);
+    RM::getShader("skyboxShader").setUniformBlock("Matrices", 0);
+    RM::getShader("object").setUniformBlock("Matrices", 0);
+    RM::getShader("depthShader").setUniformBlock("Matrices", 0);
+
 }
 
 void SceneRenderer::initializeScene() {
@@ -108,6 +133,7 @@ void SceneRenderer::initializeScene() {
     RM::getTexture("prefilterMap").bind(waterSurfaceShader, "environment.prefilterMap",2);
     RM::getTexture("brdfLUT").bind(waterSurfaceShader, "environment.brdfLUT",3);
     RM::getTexture("noiseNormalMap").bind(waterSurfaceShader, "noiseNormalMap",4);
+    RM::getTexture("depthMap").bind(waterSurfaceShader, "depthMap", 5);
 
     Shader objectShader = RM::getShader("object");
     objectShader.use();
@@ -181,10 +207,16 @@ void SceneRenderer::draw(const float currentFrame, const Camera & camera, const 
     glBufferSubData(GL_UNIFORM_BUFFER, sizeof(glm::mat4), sizeof(glm::mat4), glm::value_ptr(camera.getViewMatrix()));
     glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
+    computePositions(currentFrame);
+
+    renderDepthMap(windowSize);
+
+    //FINAL PASS
+
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, windowSize.x, windowSize.y);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glClearColor(0.7, 0.8, 1.0, 1.0);
+    glClearColor(0.0, 0.0, 0.0, 0.0);
     glPatchParameteri(GL_PATCH_VERTICES, 4);
     glEnable(GL_CULL_FACE);
     glEnable(GL_DEPTH_TEST);
@@ -203,15 +235,19 @@ void SceneRenderer::draw(const float currentFrame, const Camera & camera, const 
     objectShader.use();
     objectShader.setVec3("viewPos", camera.getPosition());
 
-    Cube cube;
-    for (int i = 0; i < CUBE_WIDTH*CUBE_WIDTH; i++) {
-        cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
-        objectShader.setInt("modelIndex", i);
-        cube.draw(objectShader);
-    }
+    drawObjects(objectShader);
 
     Shader skyboxShader = RM::getShader("skyboxShader");
     Cube::drawSkyBox(skyboxShader, RM::getTexture("lakeSkybox"), "skybox");
+}
+
+void SceneRenderer::drawObjects(const Shader & shader) const {
+    Cube cube;
+    cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
+    for (int i = 0; i < CUBE_WIDTH*CUBE_WIDTH; i++) {
+        shader.setInt("modelIndex", i);
+        cube.draw(shader);
+    }
 }
 
 void SceneRenderer::drawWorldCursor(const glm::vec3 worldCursorPos) const {
@@ -224,7 +260,7 @@ void SceneRenderer::drawWorldCursor(const glm::vec3 worldCursorPos) const {
     worldCursor.draw(monoColorShader);
 }
 
-void SceneRenderer::computePositions(float currentFrame) {
+void SceneRenderer::computePositions(float currentFrame) const {
     Shader positionsComputer = ResourceRepository::getShader("displacement");
     positionsComputer.use();
 
@@ -235,5 +271,16 @@ void SceneRenderer::computePositions(float currentFrame) {
     glDispatchCompute(CUBE_WIDTH, CUBE_WIDTH, 1);
 
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+}
+
+void SceneRenderer::renderDepthMap(glm::ivec2 windowSize) const {
+    Shader depthShader = ResourceRepository::getShader("depthShader");
+    glBindFramebuffer(GL_FRAMEBUFFER, depthFramebuffer.ID);
+        glViewport(0, 0, windowSize.x, windowSize.y);
+        glClear(GL_DEPTH_BUFFER_BIT);
+        glEnable(GL_DEPTH_TEST);
+        depthShader.use();
+        drawObjects(depthShader);
+    glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
