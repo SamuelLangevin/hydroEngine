@@ -16,6 +16,7 @@ uniform float time;
 
 out vec3 FragPos;
 out vec2 TexCoords;
+out vec4 screenPos;
 out mat3 TBN;
 
 void main() {
@@ -53,5 +54,6 @@ void main() {
 
     vec4 displacedPos = vec4(computeWavesDisplacement(basePos.xyz, time), 1.0);
     gl_Position = projection * view * displacedPos;
+    screenPos = gl_Position;
     FragPos = vec3(displacedPos);
 }

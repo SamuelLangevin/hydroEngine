@@ -100,7 +100,7 @@ void SceneRenderer::loadShaders() {
     using RM = ResourceRepository;
     RM::addShader("waterSurfaceShader", Shader::createShader("waterSurface.vert",
         "waterSurface.frag", nullptr, "waterSurface.tesc", "waterSurface.tese"));
-    RM::addShader("monoColorShader", Shader::createShader("object.vert", "monoColor.frag"));
+    RM::addShader("monoColorShader", Shader::createShader("monoColor.vert", "monoColor.frag"));
     RM::addShader("skyboxShader", Shader::createShader("cubemap.vert", "cubemap.frag"));
     RM::addShader("object", Shader::createShader("object.vert", "pbr.frag"));
     RM::addShader("displacement", Shader::createComputeShader("displacement.comp"));

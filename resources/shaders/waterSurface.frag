@@ -2,6 +2,7 @@
 #include "pbr/pbrFunctions.glsl"
 
 in vec3 FragPos;
+in vec4 screenPos;
 in vec2 TexCoords;
 in mat3 TBN;
 
@@ -71,4 +72,12 @@ void main(){
     color = color / (color + vec3(1.0));
     color = pow(color, vec3(1.0/2.2));
     FragColor = vec4(color, 1.0);
+
+    vec3 ndc = screenPos.xyz / screenPos.w;
+    vec2 texCoord = ndc.xy * 0.5 + 0.5;
+    float currentDepth = ndc.z * 0.5 + 0.5;
+    float depth = texture(depthMap, texCoord).r;
+    if(depth < 1.0){
+        FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+    }
 }
