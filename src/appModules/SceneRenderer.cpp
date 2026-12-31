@@ -43,8 +43,8 @@ void SceneRenderer::initializeFramebuffers(glm::ivec2 windowSize) {
     Texture::setParameters(GL_TEXTURE_2D, GL_REPEAT, GL_NEAREST);
     glBindTexture(GL_TEXTURE_2D, 0);
 
-    glGenFramebuffers(1, &depthFramebuffer.ID);
-    glBindFramebuffer(GL_FRAMEBUFFER, depthFramebuffer.ID);
+    glGenFramebuffers(1, &depthFBO.ID);
+    glBindFramebuffer(GL_FRAMEBUFFER, depthFBO.ID);
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthMap.getID(), 0);
         glDrawBuffer(GL_NONE);
         glReadBuffer(GL_NONE);
@@ -52,6 +52,10 @@ void SceneRenderer::initializeFramebuffers(glm::ivec2 windowSize) {
         if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
             std::cout << "ERROR::FRAMEBUFFER:: Framebuffer is not complete!\n";
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+    RM::getShader("waterSurfaceShader").use();
+    Utility::createFrameBuffer(solidObjectsFBO, windowSize, false,1);
+    Texture::bind(solidObjectsFBO.buffers[0], GL_TEXTURE_2D, RM::getShader("waterSurfaceShader"), "solidObjectsTexture", 6);
 }
 
 
@@ -207,35 +211,35 @@ void SceneRenderer::draw(const float currentFrame, const Camera & camera, const 
     glBufferSubData(GL_UNIFORM_BUFFER, sizeof(glm::mat4), sizeof(glm::mat4), glm::value_ptr(camera.getViewMatrix()));
     glBindBuffer(GL_UNIFORM_BUFFER, 0);
 
+    glViewport(0, 0, windowSize.x, windowSize.y);
+    glPatchParameteri(GL_PATCH_VERTICES, 4);
+    glEnable(GL_CULL_FACE);
+    glEnable(GL_DEPTH_TEST);
+    //glPolygonMode( GL_FRONT_AND_BACK, GL_LINE );
+
     computePositions(currentFrame);
 
     renderDepthMap(windowSize);
 
     //FINAL PASS
 
+    glBindFramebuffer(GL_FRAMEBUFFER, solidObjectsFBO.ID); //todo depth map rendering and this pass could use the same frambuffer, with one draw call ?
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        Shader objectShader = RM::getShader("object");
+        objectShader.use();
+        objectShader.setVec3("viewPos", camera.getPosition());
+        drawObjects(objectShader);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
-    glViewport(0, 0, windowSize.x, windowSize.y);
+
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glClearColor(0.0, 0.0, 0.0, 0.0);
-    glPatchParameteri(GL_PATCH_VERTICES, 4);
-    glEnable(GL_CULL_FACE);
-    glEnable(GL_DEPTH_TEST);
-    //glPolygonMode( GL_FRONT_AND_BACK, GL_LINE );
+    drawObjects(objectShader);
 
     Shader waterSurfaceShader = RM::getShader("waterSurfaceShader");
-    Shader objectShader = RM::getShader("object");
-
     waterSurfaceShader.use();
     waterSurfaceShader.setFloat("time", currentFrame);
     waterSurfaceShader.setVec3("viewPos", camera.getPosition());
+    SR::getWaterSurface()->draw(waterSurfaceShader);
 
-    std::shared_ptr<WaterSurface> water = SR::getWaterSurface();
-    water->draw(waterSurfaceShader);
-
-    objectShader.use();
-    objectShader.setVec3("viewPos", camera.getPosition());
-
-    drawObjects(objectShader);
 
     Shader skyboxShader = RM::getShader("skyboxShader");
     Cube::drawSkyBox(skyboxShader, RM::getTexture("lakeSkybox"), "skybox");
@@ -251,6 +255,7 @@ void SceneRenderer::drawObjects(const Shader & shader) const {
 }
 
 void SceneRenderer::drawWorldCursor(const glm::vec3 worldCursorPos) const {
+    glDisable(GL_DEPTH_TEST);
     Shader monoColorShader = ResourceRepository::getShader("monoColorShader");
     monoColorShader.use();
     monoColorShader.setVec4("color", glm::vec4(0.0, 0.5, 1.0, 0.5));
@@ -275,7 +280,7 @@ void SceneRenderer::computePositions(float currentFrame) const {
 
 void SceneRenderer::renderDepthMap(glm::ivec2 windowSize) const {
     Shader depthShader = ResourceRepository::getShader("depthShader");
-    glBindFramebuffer(GL_FRAMEBUFFER, depthFramebuffer.ID);
+    glBindFramebuffer(GL_FRAMEBUFFER, depthFBO.ID);
         glViewport(0, 0, windowSize.x, windowSize.y);
         glClear(GL_DEPTH_BUFFER_BIT);
         glEnable(GL_DEPTH_TEST);

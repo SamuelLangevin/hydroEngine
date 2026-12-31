@@ -64,11 +64,14 @@ Texture Texture::hdrTextureFromFile(const char * filenameChar, const std::string
     return Texture(textureID, glm::ivec2(width, height), GL_TEXTURE_2D);
 }
 
-void Texture::bind(const Shader & shader, const std::string &name, int channel) const
-{
+void Texture::bind(const Shader & shader, const std::string &name, int channel) const{
+    bind(this->ID, type, shader, name, channel);
+}
+
+void Texture::bind(uint textureID, GLuint type, const Shader & shader, const std::string &name, int channel){
     shader.setInt(name, channel);
     glActiveTexture(GL_TEXTURE0 + channel);
-    glBindTexture(type, this->ID);
+    glBindTexture(type, textureID);
 }
 
 Texture Texture::createTexture(glm::ivec2 size, GLint internalFormat, GLenum format,

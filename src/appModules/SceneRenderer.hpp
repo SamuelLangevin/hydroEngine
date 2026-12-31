@@ -45,7 +45,8 @@ class SceneRenderer {
         uint matricesUBO = 0; /**< The view and projection matrices uniform block's ID. */
         uint positionsSSBO = 0;
         uint displacementMatrixSSBO = 0;
-        Utility::FrameBuffer depthFramebuffer;
+        Utility::FrameBuffer depthFBO;
+        Utility::FrameBuffer solidObjectsFBO;
 
         /** Loads the shaders to the ResourceRepository. */
         static void loadShaders();

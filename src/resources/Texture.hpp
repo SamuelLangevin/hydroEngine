@@ -38,6 +38,9 @@ public:
      */
     void bind(const Shader & shader, const std::string &name, int channel) const;
 
+    static void bind(uint textureID, GLuint type, const Shader & shader, const std::string &name, int channel);
+
+
     [[nodiscard]] uint getID() const;
     [[nodiscard]] glm::ivec2 getSize() const;
     [[nodiscard]] GLenum getType() const;

@@ -2,7 +2,7 @@
 #include "pbr/pbrFunctions.glsl"
 
 in vec3 FragPos;
-in vec4 screenPos;
+in vec4 clipPosition;
 in vec2 TexCoords;
 in mat3 TBN;
 
@@ -13,6 +13,7 @@ uniform Material material;
 uniform Environment environment;
 uniform sampler2D noiseNormalMap;
 uniform sampler2D depthMap;
+uniform sampler2D solidObjectsTexture;
 uniform vec2 windVelocity;
 
 out vec4 FragColor;
@@ -56,16 +57,11 @@ vec3 waterColor(vec3 N, vec3 V) {
 }
 
 void main(){
-
-    vec2 waterMovt = windVelocity * time;
-    vec3 sample1 = normalize(texture(noiseNormalMap, TexCoords + waterMovt).rgb* 2.0 - 1.0);
-    vec3 sample2 = normalize(texture(noiseNormalMap, TexCoords + waterMovt + vec2(0.1)).rgb* 2.0 - 1.0);
-    vec3 normal = mix(sample1, sample2, 0.5*sin(4*time) + 0.5);
-    normal = mix(vec3(0.0, 0.0, 1.0), normal, length(windVelocity)); //mixing two normal samples to not have static ripples
+    vec3 normal = normalize(texture(noiseNormalMap, TexCoords + windVelocity * time).rgb* 2.0 - 1.0);
+    normal = mix(vec3(0.0, 0.0, 1.0), normal, length(windVelocity));
 
     vec3 N = TBN * normalize(normal);
     vec3 V = normalize(viewPos - FragPos);
-
     vec3 ambient = waterColor(N, V);
 
     vec3 color = ambient;
@@ -73,11 +69,16 @@ void main(){
     color = pow(color, vec3(1.0/2.2));
     FragColor = vec4(color, 1.0);
 
-    vec3 ndc = screenPos.xyz / screenPos.w;
-    vec2 texCoord = ndc.xy * 0.5 + 0.5;
-    float currentDepth = ndc.z * 0.5 + 0.5;
-    float depth = texture(depthMap, texCoord).r;
-    if(depth < 1.0){
-        FragColor = vec4(1.0, 0.0, 0.0, 1.0);
+    vec3 ndc = clipPosition.xyz / clipPosition.w;
+    vec2 screenTexCoords = ndc.xy * 0.5 + 0.5;
+    float waterDepth = ndc.z * 0.5 + 0.5;
+
+    vec2 distortionStrength = vec2(0.1, 0.1);
+    vec2 distortion = vec2(normal.x, -normal.y) * distortionStrength;
+    vec2 distortedUVs = screenTexCoords + distortion;
+
+    float objectDepth = texture(depthMap, distortedUVs).r;
+    if(objectDepth < 1.0){
+        FragColor = mix(texture(solidObjectsTexture, distortedUVs), FragColor, 0.5);
     }
 }
