@@ -16,8 +16,9 @@ void Utility::createFrameBuffer(FrameBuffer & FBO, glm::ivec2 windowSize, bool a
         glGenRenderbuffers(1, &FBO.renderBuffer);
         glBindRenderbuffer(GL_RENDERBUFFER, FBO.renderBuffer);
         glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, windowSize.x, windowSize.y);
-        glBindRenderbuffer(GL_RENDERBUFFER, 0);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, FBO.renderBuffer);
+        glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
     }
 
     if(glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)

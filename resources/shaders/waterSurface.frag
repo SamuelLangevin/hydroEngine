@@ -69,16 +69,26 @@ void main(){
     color = pow(color, vec3(1.0/2.2));
     FragColor = vec4(color, 1.0);
 
+
+
+
     vec3 ndc = clipPosition.xyz / clipPosition.w;
     vec2 screenTexCoords = ndc.xy * 0.5 + 0.5;
     float waterDepth = ndc.z * 0.5 + 0.5;
 
-    vec2 distortionStrength = vec2(0.1, 0.1);
+    vec2 distortionStrength = vec2(0.3, 0.3);
     vec2 distortion = vec2(normal.x, -normal.y) * distortionStrength;
     vec2 distortedUVs = screenTexCoords + distortion;
 
     float objectDepth = texture(depthMap, distortedUVs).r;
+    //float distanceToObject = length(V)*objectDepth /waterDepth;
+    //float distanceThroughWater = distanceToObject - length(V);
+    //float blend = smoothstep(0, 0.1, distanceThroughWater);
+    //distortedUVs = screenTexCoords + distortion * blend;
+    //objectDepth = texture(depthMap, distortedUVs).r;
+
     if(objectDepth < 1.0){
-        FragColor = mix(texture(solidObjectsTexture, distortedUVs), FragColor, 0.5);
+        //FragColor = mix(FragColor, texture(solidObjectsTexture, distortedUVs), exp(-distanceThroughWater*2000));
+        FragColor = mix(FragColor, texture(solidObjectsTexture, distortedUVs), 0.3);
     }
 }

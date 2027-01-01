@@ -29,11 +29,12 @@ This application uses ImGui as its graphical user interface, but does not requir
 ## Attributions
 - [Scott Lembcke's blog Water Wave Simulation](https://www.slembcke.net/blog/WaterWaves/) was a great inspiration for the physics of this engine.
 - [NVIDIA article's on water rendering](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) was very helpful.
-- Some classes and functions of this application have been built from the book of [Joey de Vries](https://twitter.com/JoeyDeVriez), [LearnOpenGL](https://learnopengl.com/Introduction),
+- Some classes and functions of this application have been built with the book of [Joey de Vries](https://twitter.com/JoeyDeVriez), [LearnOpenGL](https://learnopengl.com/Introduction),
 notably the implementation of [diffuse](https://learnopengl.com/PBR/IBL/Diffuse-irradiance) and [specular](https://learnopengl.com/PBR/IBL/Specular-IBL) IBL.
 - The tessellation shader used for the water was based from [Dr. Jeffrey Paone's guest article on tessellation](https://learnopengl.com/Guest-Articles/2021/Tessellation/Tessellation)
 - The [ImGui library](https://github.com/ocornut/imgui) was used for the graphical user interface.
 - [NVIDIA's article on sub-surface scattering approximation](https://developer.nvidia.com/gpugems/gpugems/part-iii-materials/chapter-16-real-time-approximations-subsurface-scattering)
+- [This tutorial by Emil J](https://youtu.be/clJ_z4g8Bx4?si=97-zDuU85-JI43f0) helped for the refraction effect.
 
 ## Used assets
 - Lake skybox : https://github.com/JoeyDeVries/LearnOpenGL/tree/master/resources/textures/skybox

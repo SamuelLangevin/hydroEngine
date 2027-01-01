@@ -13,7 +13,7 @@
 #include "../../includes/stb_image.h"
 #include "../repositories/SceneRepository.hpp"
 
-#define CUBE_WIDTH 5
+#define NB_OF_CUBES_WIDTH 5
 
 
 void SceneRenderer::free() {
@@ -54,7 +54,7 @@ void SceneRenderer::initializeFramebuffers(glm::ivec2 windowSize) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     RM::getShader("waterSurfaceShader").use();
-    Utility::createFrameBuffer(solidObjectsFBO, windowSize, false,1);
+    Utility::createFrameBuffer(solidObjectsFBO, windowSize, true,1);
     Texture::bind(solidObjectsFBO.buffers[0], GL_TEXTURE_2D, RM::getShader("waterSurfaceShader"), "solidObjectsTexture", 6);
 }
 
@@ -76,9 +76,9 @@ void SceneRenderer::initSSBOBlocks() {
 
 void SceneRenderer::initPositions(std::vector<glm::vec4> & positions) {
     const int offset = 10;
-    for (unsigned int i = 0; i < CUBE_WIDTH; i++) {
-        for (unsigned int j = 0; j < CUBE_WIDTH; j++) {
-            positions.emplace_back(i * offset, 0, j * offset, 0);
+    for (int i = 0; i < NB_OF_CUBES_WIDTH; i++) {
+        for (int j = 0; j < NB_OF_CUBES_WIDTH; j++) {
+            positions.emplace_back(i * offset, -j*10, j * offset, 0);
         }
     }
 }
@@ -248,7 +248,7 @@ void SceneRenderer::draw(const float currentFrame, const Camera & camera, const 
 void SceneRenderer::drawObjects(const Shader & shader) const {
     Cube cube;
     cube.material.texture_diffuse0 = ResourceRepository::getTexture("red");
-    for (int i = 0; i < CUBE_WIDTH*CUBE_WIDTH; i++) {
+    for (int i = 0; i < NB_OF_CUBES_WIDTH*NB_OF_CUBES_WIDTH; i++) {
         shader.setInt("modelIndex", i);
         cube.draw(shader);
     }
@@ -273,17 +273,14 @@ void SceneRenderer::computePositions(float currentFrame) const {
     water->setUniforms(positionsComputer);
     positionsComputer.setFloat("time", currentFrame);
 
-    glDispatchCompute(CUBE_WIDTH, CUBE_WIDTH, 1);
-
+    glDispatchCompute(NB_OF_CUBES_WIDTH, NB_OF_CUBES_WIDTH, 1);
     glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }
 
 void SceneRenderer::renderDepthMap(glm::ivec2 windowSize) const {
     Shader depthShader = ResourceRepository::getShader("depthShader");
     glBindFramebuffer(GL_FRAMEBUFFER, depthFBO.ID);
-        glViewport(0, 0, windowSize.x, windowSize.y);
         glClear(GL_DEPTH_BUFFER_BIT);
-        glEnable(GL_DEPTH_TEST);
         depthShader.use();
         drawObjects(depthShader);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
